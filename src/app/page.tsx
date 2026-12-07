@@ -128,6 +128,7 @@ export default function Page() {
   const [text, setText] = useState("");
   const [pasteDraft, setPasteDraft] = useState("");
   const [useAI, setUseAI] = useState(false);
+  const [aiProvider, setAiProvider] = useState<"auto" | "gemini" | "groq">("auto");
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -182,7 +183,7 @@ export default function Page() {
       const res = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: t, useAI }),
+        body: JSON.stringify({ text: t, useAI, aiProvider }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Analysis failed.");
@@ -193,7 +194,7 @@ export default function Page() {
     } finally {
       setBusy(false);
     }
-  }, [useAI]);
+  }, [useAI, aiProvider]);
 
   const readImage = async (source: HTMLCanvasElement | File) => {
     setScanning(true);
@@ -487,6 +488,21 @@ export default function Page() {
                   Send this text to Gemini or Groq for deeper analysis. Off uses built-in rule checks only and sends nothing to AI services.
                 </span>
               </label>
+              {useAI && (
+                <label className="block space-y-1 text-sm">
+                  <span className="text-xs uppercase tracking-[0.16em] text-muted">AI provider</span>
+                  <select
+                    value={aiProvider}
+                    onChange={(e) => setAiProvider(e.target.value as "auto" | "gemini" | "groq")}
+                    className="w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-white outline-none focus:border-cyan-300"
+                  >
+                    <option value="auto">Automatic (Gemini first, Groq fallback)</option>
+                    <option value="gemini">Prefer Gemini (Groq fallback)</option>
+                    <option value="groq">Prefer Groq (Gemini fallback)</option>
+                  </select>
+                  <span className="block text-xs text-muted">The selected provider is tried first. If it fails, the other configured provider is tried automatically.</span>
+                </label>
+              )}
 
               {ocrNote && <p className="text-xs text-cyan-200/80" role="status">{ocrNote}</p>}
               {error && <p className="text-xs text-rose-300" role="alert">{error}</p>}
@@ -632,7 +648,7 @@ export default function Page() {
             <ul className="list-none space-y-3">
               <li><span className="font-medium text-white">Camera:</span> starts only when you press Start camera. A red indicator shows when it is active.</li>
               <li><span className="font-medium text-white">Frames:</span> camera frames are read on your device and are not stored.</li>
-              <li><span className="font-medium text-white">AI services:</span> text is sent to Gemini or Groq only when you turn on deeper analysis. Keys stay on the server.</li>
+              <li><span className="font-medium text-white">AI services:</span> text is sent to your selected Gemini/Groq provider only when deeper analysis is enabled. The other configured provider is a fallback. API keys stay on the server.</li>
               <li><span className="font-medium text-white">Saved findings:</span> stored in an encrypted Neon database. Delete one at a time or all at once from Saved findings.</li>
               <li><span className="font-medium text-white">Accuracy:</span> findings link to text that was actually read. Results are informational, never legal advice, and never a guarantee that an offer is safe.</li>
               <li><span className="font-medium text-white">Sample data:</span> the five sample scenarios are labelled as samples and use offline rules, not live AI.</li>

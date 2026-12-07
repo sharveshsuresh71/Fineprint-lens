@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { analyzeText } from "@/lib/analyze";
+import type { AIProvider } from "@/lib/types";
 
 export const runtime = "nodejs";
 
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
   }
 
-  let body: { text?: unknown; useAI?: unknown };
+  let body: { text?: unknown; useAI?: unknown; aiProvider?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -37,6 +38,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Text is too long. Analyse a smaller section." }, { status: 413 });
   }
 
-  const result = await analyzeText(body.text, body.useAI === true);
+  const requested = body.aiProvider;
+  const aiProvider: AIProvider = requested === "gemini" || requested === "groq" ? requested : "auto";
+  const result = await analyzeText(body.text, body.useAI === true, aiProvider);
   return NextResponse.json(result);
 }

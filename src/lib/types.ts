@@ -14,6 +14,8 @@ export interface Finding {
   source: "rules" | "gemini" | "groq";
 }
 
+export type AIProvider = "auto" | "gemini" | "groq";
+
 export interface AnalysisResult {
   text: string;
   findings: Finding[];
